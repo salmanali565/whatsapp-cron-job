@@ -1,0 +1,29 @@
+name: Cron — process whatsapp queue every 10 minutes
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch: {}
+
+jobs:
+  process-whatsapp-queue:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call process-whatsapp-queue endpoint (with retries)
+        env:
+          URL: https://sk-shopify-adminpanel.vercel.app/api/cron/process-whatsapp-queue
+        run: |
+          set -euo pipefail
+          echo "Calling $URL"
+          for i in 1 2 3; do
+            if curl -fsS -m 60 "$URL" -o /tmp/cron_response.txt; then
+              echo "Request succeeded (attempt $i)"
+              cat /tmp/cron_response.txt || true
+              exit 0
+            else
+              echo "Request failed (attempt $i). Retrying in 10s..."
+              sleep 10
+            fi
+          done
+          echo "All attempts failed. Exiting with non-zero status."
+          exit 1
