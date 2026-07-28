@@ -1,0 +1,29 @@
+name: Cron — call tracking endpoint every 30 minutes
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch: {}
+
+jobs:
+  call-tracking-endpoint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call tracking endpoint (with retries)
+        env:
+          URL: https://sk-shopify-adminpanel.vercel.app/api/integrations/hhc/orders/tracking
+        run: |
+          set -euo pipefail
+          echo "Calling $URL"
+          for i in 1 2 3; do
+            if curl -fsS -m 60 "$URL" -o /tmp/cron_response.txt; then
+              echo "Request succeeded (attempt $i)"
+              cat /tmp/cron_response.txt || true
+              exit 0
+            else
+              echo "Request failed (attempt $i). Retrying in 10s..."
+              sleep 10
+            fi
+          done
+          echo "All attempts failed. Exiting with non-zero status."
+          exit 1
