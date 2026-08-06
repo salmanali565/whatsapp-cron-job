@@ -11,7 +11,7 @@ jobs:
     steps:
       - name: Call process-whatsapp-queue endpoint (with retries)
         env:
-          URL: https://sk-shopify-adminpanel.vercel.app/api/cron/process-whatsapp-queue
+          URL: https://admin.zentostore.app/api/cron/process-whatsapp-queue
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           set -euo pipefail
