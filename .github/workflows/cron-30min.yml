@@ -11,7 +11,7 @@ jobs:
     steps:
       - name: Call tracking endpoint (with retries)
         env:
-          URL: https://sk-shopify-adminpanel.vercel.app/api/integrations/hhc/orders/tracking
+          URL: https://admin.zentostore.app/api/integrations/hhc/orders/tracking
         run: |
           set -euo pipefail
           echo "Calling $URL"
