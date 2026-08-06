@@ -9,34 +9,21 @@ jobs:
   process-whatsapp-queue:
     runs-on: ubuntu-latest
     steps:
-      - name: Call process-whatsapp-queue endpoint
+      - name: Call process-whatsapp-queue endpoint (with retries)
         env:
           URL: https://sk-shopify-adminpanel.vercel.app/api/cron/process-whatsapp-queue
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           set -euo pipefail
-          echo "Calling $URL..."
+          echo "Calling $URL"
           for i in 1 2 3; do
-            HTTP_STATUS=$(curl -s -o /tmp/cron_response.txt -w "%{http_code}" \
-              -H "Cache-Control: no-cache, no-store, must-revalidate" \
-              -H "Pragma: no-cache" \
-              -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)" \
-              -H "Authorization: Bearer ${CRON_SECRET:-''}" \
-              -H "x-cron-secret: ${CRON_SECRET:-''}" \
-              "$URL")
-            
-            echo "Attempt $i — Response Status: $HTTP_STATUS"
-            echo "Response Payload:"
-            cat /tmp/cron_response.txt || true
-            echo -e "\n---"
-
-            if [ "$HTTP_STATUS" -eq 200 ]; then
-              echo "Request succeeded!"
+            if curl -fsS -m 60 "$URL" -o /tmp/cron_response.txt; then
+              echo "Request succeeded (attempt $i)"
+              cat /tmp/cron_response.txt || true
               exit 0
             else
-              echo "Request failed with status $HTTP_STATUS. Retrying in 10s..."
+              echo "Request failed (attempt $i). Retrying in 10s..."
               sleep 10
             fi
           done
-          echo "All attempts failed."
+          echo "All attempts failed. Exiting with non-zero status."
           exit 1
