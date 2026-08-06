@@ -12,11 +12,12 @@ jobs:
       - name: Call process-whatsapp-queue endpoint (with retries)
         env:
           URL: https://sk-shopify-adminpanel.vercel.app/api/cron/process-whatsapp-queue
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           set -euo pipefail
           echo "Calling $URL"
           for i in 1 2 3; do
-            if curl -fsS -m 60 "$URL" -o /tmp/cron_response.txt; then
+            if curl -fsS -m 60 -H "Authorization: Bearer $CRON_SECRET" "$URL" -o /tmp/cron_response.txt; then
               echo "Request succeeded (attempt $i)"
               cat /tmp/cron_response.txt || true
               exit 0
